@@ -279,6 +279,7 @@ public:
     explicit DonaldD500Editor(DonaldD500Processor& proc);
     ~DonaldD500Editor() override;
     void paint(juce::Graphics&) override;
+    void mouseDown(const juce::MouseEvent&) override;   // right-click: window size
     void resized() override;
 
     // Navigation (also used by the tests): every bank of faders is a page.

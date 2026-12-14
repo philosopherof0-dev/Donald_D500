@@ -1293,7 +1293,13 @@ DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
     setResizeLimits(980, 623, 2400, 1526);
     // The size the user left it at (kept with the session), else the default.
     const int width = proc_.editorWidth() > 0 ? jlimit(980, 2400, proc_.editorWidth()) : kDefaultWidth;
-    setSize(width, roundToInt(static_cast<double>(width) * kDesignHeight / kDesignWidth));
+    // never open bigger than the screen (leaves room for the taskbar and the host's title bar)
+    int fitted = width;
+    if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        fitted = juce::jmax(980, juce::jmin(width, display->userArea.getWidth() - 60,
+                                           (display->userArea.getHeight() - 160) * kDesignWidth / kDesignHeight));
+    setSize(fitted, fitted * kDesignHeight / kDesignWidth);
+    plate_.addMouseListener(this, false);
     sized_ = true;
 }
 
@@ -1527,6 +1533,19 @@ void DonaldD500Editor::showMidiMenu(const String& id, const String& name, Compon
                            else if (result == 2) l.clear(id);
                            else if (result == 3) l.clearAll();
                            safe->updateContext();
+                       });
+}
+
+void DonaldD500Editor::mouseDown(const juce::MouseEvent& e) {
+    if (! e.mods.isPopupMenu()) return;
+    juce::PopupMenu menu;
+    menu.addSectionHeader("Window size");
+    for (const int width : { 980, 1100, 1200, 1330 })
+        menu.addItem(width, juce::String(width) + " x " + juce::String(width * kDesignHeight / kDesignWidth), true, width == getWidth());
+    menu.showMenuAsync(juce::PopupMenu::Options().withMousePosition(),
+                       [safe = juce::Component::SafePointer<DonaldD500Editor>(this)](int width) {
+                           if (safe != nullptr && width > 0)
+                               safe->setSize(width, width * kDesignHeight / kDesignWidth);
                        });
 }
 
