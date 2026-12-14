@@ -1295,7 +1295,9 @@ DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
     const int width = proc_.editorWidth() > 0 ? jlimit(980, 2400, proc_.editorWidth()) : kDefaultWidth;
     // never open bigger than the screen (leaves room for the taskbar and the host's title bar)
     int fitted = width;
-    if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+    // (not in the unit tests, which have no plugin wrapper and run on a small virtual screen)
+    const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+    if (display != nullptr && proc_.wrapperType != juce::AudioProcessor::wrapperType_Undefined)
         fitted = juce::jmax(980, juce::jmin(width, display->userArea.getWidth() - 60,
                                            (display->userArea.getHeight() - 160) * kDesignWidth / kDesignHeight));
     setSize(fitted, fitted * kDesignHeight / kDesignWidth);
